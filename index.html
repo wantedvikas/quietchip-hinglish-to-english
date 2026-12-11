@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hinglish → English · QuietChip (runs in your browser)</title>
+  <meta name="description" content="Type Hinglish the way you text, get clear English. A 111 MB model that runs in your browser: nothing is uploaded." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23e8590c%27/%3E%3Ctext x=%2716%27 y=%2722%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2716%27 font-weight=%27800%27 fill=%27white%27%3Ehi%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root { color-scheme: light;
+      --bg: #f6f1e7; --paper: #fffdf8; --ink: #1c1a17; --soft: #6b645a; --line: #e4dccd;
+      --me: #ffd8a8; --me-ink: #3a2a12; --them: #ffffff; --accent: #e8590c; --accent-ink: #fff; --ok: #2b8a3e;
+      --shadow: 0 1px 0 rgba(0,0,0,.04), 0 8px 24px -12px rgba(60,40,10,.25);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 36px 20px 56px; }
+    header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px; }
+    h1 { margin: 0; font-size: clamp(30px, 6vw, 48px); line-height: 1.02; letter-spacing: -0.03em; font-weight: 800; }
+    h1 .arrow { color: var(--accent); }
+    .tag { margin: 8px 0 0; color: var(--soft); max-width: 46ch; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); font-size: 13px; color: var(--soft); white-space: nowrap; }
+    .badge b { color: var(--ink); font-weight: 700; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+
+    .phone { margin-top: 26px; background: var(--paper); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow); overflow: hidden; }
+    .bar { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 15px; }
+    .who b { display: block; font-size: 15px; } .who span { font-size: 12.5px; color: var(--soft); }
+    .chat { height: min(52vh, 460px); overflow-y: auto; padding: 20px 18px; display: flex; flex-direction: column; gap: 10px; scroll-behavior: smooth;
+      background-image: radial-gradient(color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
+    .msg { max-width: 78%; padding: 9px 13px 7px; border-radius: 18px; box-shadow: 0 1px 0 rgba(0,0,0,.05); animation: pop .22s ease-out both; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .msg small { display: block; margin-top: 2px; font-size: 11px; opacity: .6; text-align: right; white-space: normal; }
+    .me { align-self: flex-end; background: var(--me); color: var(--me-ink); border-bottom-right-radius: 6px; }
+    .them { align-self: flex-start; background: var(--them); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+    .them.copyable { cursor: copy; }
+    .typing { display: inline-flex; gap: 4px; padding: 4px 2px; } .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--soft); animation: blink 1.2s infinite; }
+    .typing i:nth-child(2) { animation-delay: .15s } .typing i:nth-child(3) { animation-delay: .3s }
+    .hello { margin: auto; text-align: center; color: var(--soft); font-size: 14px; max-width: 34ch; }
+    .hello .big { font-size: 34px; display: block; margin-bottom: 6px; }
+
+    .load { padding: 0 18px; } .load[hidden] { display: none; }
+    .track { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 12px 0 4px; }
+    .fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #ffd43b)); transition: width .2s; }
+    .loadtxt { font-size: 12.5px; color: var(--soft); }
+
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 18px 2px; scrollbar-width: none; }
+    .chip { flex: none; border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 7px 12px; border-radius: 999px; font: inherit; font-size: 13.5px; cursor: pointer; transition: transform .12s, border-color .12s; }
+    .chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+    form { display: flex; gap: 10px; align-items: flex-end; padding: 12px 14px 14px; }
+    textarea { flex: 1; resize: none; overflow-y: hidden; max-height: 140px; min-height: 46px; padding: 12px 16px; border-radius: 22px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; outline: none; }
+    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+    .send { width: 46px; height: 46px; flex: none; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; display: grid; place-items: center; transition: transform .12s, opacity .12s; }
+    .send:hover:not(:disabled) { transform: scale(1.06); } .send:disabled { opacity: .4; cursor: not-allowed; }
+
+    .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 22px; }
+    .fact { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+    .fact .n { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .fact .n em { font-style: normal; color: var(--accent); }
+    .fact p { margin: 2px 0 0; color: var(--soft); font-size: 13.5px; }
+    footer { margin-top: 22px; color: var(--soft); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+    a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 13.5px; transition: .2s; pointer-events: none; }
+    .toast.on { opacity: 1; transform: translate(-50%, 0); }
+    @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+    @keyframes blink { 0%, 80%, 100% { opacity: .25 } 40% { opacity: 1 } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Hinglish <span class="arrow">→</span> English</h1>
+        <p class="tag">Type the way you text ("kal meeting hai, time pe aana") and get clear English back. The model runs in this tab: your words never leave your device.</p>
+      </div>
+      <div class="badges">
+        <span class="badge"><span class="dot"></span><b>0 bytes</b> sent</span>
+        <span class="badge"><b>111 MB</b> · once</span>
+      </div>
+    </header>
+
+    <section class="phone" aria-label="Translator">
+      <div class="bar">
+        <div class="avatar" aria-hidden="true">Q</div>
+        <div class="who"><b>QuietChip translator</b><span id="presence">waking up…</span></div>
+      </div>
+      <div class="load" id="load"><div class="track"><div class="fill" id="fill"></div></div><div class="loadtxt" id="loadtxt">Fetching the model…</div></div>
+      <div class="chat" id="chat" aria-live="polite">
+        <div class="hello" id="hello"><span class="big">💬</span>Send a message in Hinglish. Tap any English reply to copy it.</div>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip" type="button">mujhe 30 minutes me jagao</button>
+        <button class="chip" type="button">bhai aaj office nahi aa paunga, report kal bhej dunga</button>
+        <button class="chip" type="button">kya tum rating se sehmat ho?</button>
+        <button class="chip" type="button">meeting 3 baje shift kar do please</button>
+        <button class="chip" type="button">aaj mausam bahut accha hai, chalo chai peene chalte hain</button>
+      </div>
+      <form id="form">
+        <textarea id="input" rows="1" placeholder="Type Hinglish…" aria-label="Hinglish message"></textarea>
+        <button class="send" id="send" type="submit" aria-label="Translate" disabled>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+    </section>
+
+    <div class="facts">
+      <div class="fact"><div class="n"><em>55.2</em> chrF</div><p>on 60 real Hinglish chats (CMU Hinglish DoG test). Copying the input scores 35.3.</p></div>
+      <div class="fact"><div class="n">188k</div><p>Hinglish–English pairs it learned from (findnitai/english-to-hinglish, Apache-2.0).</p></div>
+      <div class="fact"><div class="n">No server</div><p>ONNX + WebAssembly in your browser. Works offline once loaded.</p></div>
+    </div>
+
+    <footer>
+      <a href="https://huggingface.co/vikasghodke/quietchip-hinglish-en-onnx" target="_blank" rel="noopener">Model card</a>
+      <a href="https://quietchip.com/hinglish-to-english/" target="_blank" rel="noopener">Full tool on QuietChip (files, PDFs, line by line)</a>
+      <span>Fine-tuned from Opus-MT mul-en by Helsinki-NLP · CC-BY-4.0</span>
+    </footer>
+  </div>
+  <div class="toast" id="toast">Copied</div>
+
+  <script type="module">
+    import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.min.mjs';
+    ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
+    ort.env.wasm.numThreads = 1;
+
+    const BASE = 'https://huggingface.co/vikasghodke/quietchip-hinglish-en-onnx/resolve/main/translator/';
+    const $ = (id) => document.getElementById(id);
+    const chat = $('chat'), input = $('input'), send = $('send'), presence = $('presence');
+
+    // SentencePiece unigram tokenizer: reads source.spm (protobuf) and picks the best split by piece scores (Viterbi),
+    // exactly as the model was trained. Same code as QuietChip's src/engines/hinglish-mt.ts.
+    function spmPieces(buf) {
+      const out = new Map(), td = new TextDecoder(); let i = 0;
+      const varint = () => { let v = 0, s = 0, b; do { b = buf[i++]; v += (b & 0x7f) * 2 ** s; s += 7; } while (b & 0x80); return v; };
+      while (i < buf.length) {
+        const key = varint(), field = key >>> 3, wire = key & 7;
+        if (wire === 2) {
+          const len = varint(), end = i + len;
+          if (field === 1) {
+            let piece = '', score = 0, type = 1;
+            while (i < end) {
+              const k = varint(), f = k >>> 3, w = k & 7;
+              if (f === 1 && w === 2) { const l = varint(); piece = td.decode(buf.subarray(i, i + l)); i += l; }
+              else if (f === 2 && w === 5) { score = new DataView(buf.buffer, buf.byteOffset + i, 4).getFloat32(0, true); i += 4; }
+              else if (f === 3 && w === 0) type = varint();
+              else if (w === 0) varint(); else if (w === 5) i += 4; else if (w === 1) i += 8; else if (w === 2) i += varint();
+            }
+            if (type === 1 || type === 4) out.set(piece, score);
+          }
+          i = end;
+        } else if (wire === 0) varint(); else if (wire === 5) i += 4; else if (wire === 1) i += 8; else throw new Error('bad .spm');
+      }
+      return out;
+    }
+    function tokenizer(spm, vocab) {
+      const scores = spmPieces(spm), toPiece = [], unk = vocab['<unk>'] ?? 1;
+      for (const [p, id] of Object.entries(vocab)) toPiece[id] = p;
+      let longest = 1, worst = 0;
+      for (const [p, s] of scores) { longest = Math.max(longest, [...p].length); worst = Math.min(worst, s); }
+      const pieces = (text) => {
+        const s = [...('▁' + text.normalize('NFKC').trim().replace(/\s+/g, '▁'))], n = s.length;
+        const best = new Float64Array(n + 1).fill(-Infinity), from = new Int32Array(n + 1); best[0] = 0;
+        for (let i = 0; i < n; i++) {
+          if (best[i] === -Infinity) continue;
+          let hit = false;
+          for (let len = 1; len <= longest && i + len <= n; len++) {
+            const sc = scores.get(s.slice(i, i + len).join('')); if (sc === undefined) continue;
+            hit ||= len === 1;
+            if (best[i] + sc > best[i + len]) { best[i + len] = best[i] + sc; from[i + len] = i; }
+          }
+          if (!hit && best[i] + worst - 10 > best[i + 1]) { best[i + 1] = best[i] + worst - 10; from[i + 1] = i; }
+        }
+        const out = []; for (let j = n; j > 0; j = from[j]) out.push(s.slice(from[j], j).join('')); return out.reverse();
+      };
+      return {
+        encode: (text, eos) => [...pieces(text).map((p) => vocab[p] ?? unk), eos],
+        decode: (ids, skip) => ids.filter((id) => !skip.has(id) && id !== unk).map((id) => toPiece[id] ?? '').join('')
+          .replace(/▁/g, ' ').trim().replace(/\s+([.,!?;:%)])/g, '$1').replace(/([(])\s+/g, '$1'),
+      };
+    }
+
+    let enc, dec, tok, cfg;
+    async function translate(text) {
+      const ids = tok.encode(text, cfg.eos_token_id), n = ids.length;
+      const input_ids = new ort.Tensor('int64', BigInt64Array.from(ids, BigInt), [1, n]);
+      const attention_mask = new ort.Tensor('int64', new BigInt64Array(n).fill(1n), [1, n]);
+      const hidden = (await enc.run({ input_ids, attention_mask }))[enc.outputNames[0]];
+      const out = [cfg.decoder_start_token_id];
+      for (let step = 0; step < 128; step++) {
+        const logits = (await dec.run({ input_ids: new ort.Tensor('int64', BigInt64Array.from(out, BigInt), [1, out.length]), encoder_hidden_states: hidden, encoder_attention_mask: attention_mask }))[dec.outputNames[0]];
+        const V = logits.dims[2], off = (out.length - 1) * V, d = logits.data;
+        let best = 0, top = -Infinity;
+        for (let v = 0; v < V; v++) if (v !== cfg.pad_token_id && d[off + v] > top) { top = d[off + v]; best = v; }
+        if (best === cfg.eos_token_id) break;
+        out.push(best);
+        if (out.length > 4 && out.slice(-4).every((x) => x === best)) break;
+      }
+      return tok.decode(out, new Set([cfg.pad_token_id, cfg.eos_token_id, cfg.decoder_start_token_id]));
+    }
+    const sentences = (t) => t.split(/(?<=[.!?।])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+
+    // Download with one progress bar for all files.
+    const got = {}, size = {};
+    function bar() {
+      const a = Object.values(got).reduce((x, y) => x + y, 0), b = Object.values(size).reduce((x, y) => x + y, 0);
+      $('fill').style.width = b ? `${(100 * a / b).toFixed(1)}%` : '4%';
+      $('loadtxt').textContent = b ? `Downloading the model once: ${(a / 1e6).toFixed(0)} of ${(b / 1e6).toFixed(0)} MB. Next time your browser has it.` : 'Fetching the model…';
+    }
+    async function fetchBytes(path) {
+      const res = await fetch(BASE + path);
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${path}`);
+      size[path] = Number(res.headers.get('content-length')) || 0; got[path] = 0;
+      const reader = res.body.getReader(), parts = [];
+      for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got[path] += value.length; bar(); }
+      const buf = new Uint8Array(got[path]); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
+      return buf;
+    }
+
+    function bubble(cls, text) {
+      $('hello')?.remove();
+      const el = document.createElement('div'); el.className = `msg ${cls}`;
+      if (text !== undefined) el.textContent = text;
+      chat.append(el); chat.scrollTop = chat.scrollHeight; return el;
+    }
+    const time = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    function note(el, t) { const s = document.createElement('small'); s.textContent = t; el.append(s); }
+    function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1200); }
+
+    let busy = false;
+    async function go(text) {
+      text = text.trim();
+      if (!text || busy || !enc) return;
+      busy = true; send.disabled = true; input.value = ''; grow();
+      note(bubble('me', text), time());
+      const them = bubble('them'); them.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+      presence.textContent = 'typing…';
+      try {
+        const t0 = performance.now(), lines = [];
+        for (const line of text.split('\n')) {
+          const parts = [];
+          for (const s of sentences(line)) parts.push(/\p{L}/u.test(s) ? await translate(s) : s);
+          lines.push(parts.join(' '));
+        }
+        const english = lines.join('\n');
+        them.textContent = english;
+        note(them, `${((performance.now() - t0) / 1000).toFixed(1)} s · on your device · tap to copy`);
+        them.classList.add('copyable'); them.title = 'Copy';
+        them.addEventListener('click', () => navigator.clipboard.writeText(english).then(() => toast('Copied')));
+      } catch (e) { them.textContent = 'Something went wrong: ' + e.message; console.error(e); }
+      presence.textContent = 'online · in this tab'; busy = false; send.disabled = !input.value.trim(); chat.scrollTop = chat.scrollHeight;
+    }
+
+    function grow() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; input.style.overflowY = input.scrollHeight > 140 ? 'auto' : 'hidden'; }
+    input.addEventListener('input', () => { grow(); send.disabled = busy || !enc || !input.value.trim(); });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(input.value); } });
+    $('form').addEventListener('submit', (e) => { e.preventDefault(); go(input.value); });
+    document.querySelectorAll('.chip').forEach((b) => b.addEventListener('click', () => (enc ? go(b.textContent) : ((input.value = b.textContent), grow()))));
+
+    (async () => {
+      try {
+        bar();
+        const [c, v, s, e, d] = await Promise.all(['config.json', 'vocab.json', 'source.spm', 'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_quantized.onnx'].map(fetchBytes));
+        const td = new TextDecoder();
+        cfg = JSON.parse(td.decode(c)); tok = tokenizer(s, JSON.parse(td.decode(v)));
+        $('loadtxt').textContent = 'Starting the model…';
+        enc = await ort.InferenceSession.create(e, { executionProviders: ['wasm'] });
+        dec = await ort.InferenceSession.create(d, { executionProviders: ['wasm'] });
+        $('load').hidden = true; presence.textContent = 'online · in this tab';
+        send.disabled = !input.value.trim(); input.focus();
+        if (input.value.trim()) go(input.value);
+      } catch (err) {
+        $('loadtxt').textContent = 'Could not load the model: ' + err.message; presence.textContent = 'offline'; console.error(err);
+      }
+    })();
+  </script>
+</body>
+</html>
